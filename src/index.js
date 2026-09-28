@@ -17,7 +17,12 @@ import pkg from "../package.json";
 
 
 const API = "https://api.github.com";
-const MAX_EXTERNAL = 45; // hard stop below the free-plan ceiling of 50
+// Workers Paid allows 1000 external subrequests per invocation; Free allows 50.
+// This guard is not there to stay under the ceiling any more -- the whole fleet
+// costs roughly six calls a repo plus two fleet-wide lookups -- it is there so a
+// loop bug cannot spend the account's request budget before anyone notices.
+// On the free plan this must drop back to 45 and REPOS_PER_RUN to about 6.
+const MAX_EXTERNAL = 400;
 
 class Budget {
   constructor(limit) { this.limit = limit; this.used = 0; }
@@ -197,7 +202,7 @@ async function syncIssues(env, db, budget) {
 async function syncSlice(env) {
   const db = env.DB;
   const budget = new Budget(MAX_EXTERNAL);
-  const perRun = parseInt(env.REPOS_PER_RUN || "8", 10);
+  const perRun = parseInt(env.REPOS_PER_RUN || "60", 10);
   const d = today();
 
   const runRes = await db.prepare(
@@ -810,7 +815,7 @@ ${d.active.map((a) => `<tr><td>${esc(a.name)}</td><td style="width:45%"><span cl
 ${d.cold.map((c) => `<tr><td>${esc(c.name)}${c.private ? ' <span class="tag">priv</span>' : ""}</td><td class="num" style="color:${c.days_idle > 80 ? "var(--clones)" : "var(--warn)"}">${c.days_idle}d</td></tr>`).join("")}</table></div>
 </div>
 <div class="note" style="margin-top:26px;border-top:1px solid #1e1e26;padding-top:12px">
-clio v${pkg.version} &middot; Cloudflare Worker + D1 &middot; collector every 3h, ${d.perRun} repos per slice, fleet ${d.fleet}
+clio v${pkg.version} &middot; Cloudflare Worker + D1 &middot; collector every 3h, ${Number(d.perRun) >= Number(d.fleet) ? "whole fleet" : `${d.perRun} per slice`} of ${d.fleet}
 &middot; <a href="/sync" style="color:var(--accent)">sync next slice now</a></div>
 </div><script>
 document.getElementById("tt").addEventListener("click",function(){
@@ -1012,7 +1017,7 @@ export default {
     return new Response(page({
       inv: inv || {}, traffic: traffic.results, referrers: referrers.results,
       active: active.results, cold: cold.results, run, user: email,
-      perRun: env.REPOS_PER_RUN || "8", fleet: fleet?.v ?? "?",
+      perRun: env.REPOS_PER_RUN || "60", fleet: fleet?.v ?? "?",
       series: series.results, commitSeries: commitSeries.results, spark, seriesDays,
       dlSeries: dlSeries.results, packages: pkgRows.results, hz,
       alerts: sec[0].results, scan: sec[1].results[0] || {}, issues: sec[2].results, issuesSynced,

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 — 2026-09-28
+
+**Collects the whole fleet in one run.** The chunked collector existed to
+survive the free plan's 50 subrequests per invocation. On Workers Paid the
+ceiling is 1000, so the fleet no longer needs slicing: `REPOS_PER_RUN`
+defaults to 60 and `MAX_EXTERNAL` is 400. The guard is now a runaway-loop
+stop rather than a ceiling.
+
+Every repo is now collected every three hours instead of once a day or so.
+The cursor still works and the free-plan values are documented, so nothing
+here is one-way. Measured on a 37-repo fleet: 39 repos, 262 calls, 119
+seconds in a single run.
+
 ## 0.3.0 — 2026-09-21
 
 Everything since the move to Cloudflare. Clio stopped being a clone counter:

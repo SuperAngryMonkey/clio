@@ -96,7 +96,7 @@ sync needs roughly five calls per repo — repo metadata, views, clones,
 referrers, paths — so a 30-repo fleet is about 150 calls. Three times over the
 ceiling.
 
-Rather than upgrade, the collector processes a **slice** of the fleet per run
+On the **Workers Paid** plan the ceiling is 1000 subrequests and 30s of CPU, so a fleet of a few dozen repos fits in a single run: set `REPOS_PER_RUN` at or above the fleet size and every repo is collected every time. On the **free** plan, rather than upgrade, the collector processes a **slice** of the fleet per run
 and keeps a cursor in `sync_state`. `REPOS_PER_RUN` sets the slice; a `Budget`
 guard aborts at 45 calls so a retry or a `202` from GitHub's stats endpoints
 cannot push a run over the edge. Cron fires every 3 hours, so the fleet is
@@ -208,7 +208,7 @@ configured.
 | Variable | Default | What it does |
 |---|---|---|
 | `GITHUB_OWNER` | — | Whose repos to collect |
-| `REPOS_PER_RUN` | `6` | Fleet slice per cron run. Each repo costs about six calls, and the fleet-wide issues and package lookups need room after the slice, all under the 45-call guard |
+| `REPOS_PER_RUN` | `60` | Repos collected per cron run. Set it at or above your fleet size to collect everything every run; on the Workers free plan use about `6`, since 50 subrequests per invocation only covers six repos plus the fleet-wide lookups |
 | `REQUIRE_ACCESS` | `1` | Refuse requests that did not come through Cloudflare Access |
 | `PYPI_PACKAGES` | *(empty)* | Comma-separated PyPI project names |
 | `ALERT_WEBHOOK` | *(empty)* | POST target for collector alerts |
