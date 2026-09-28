@@ -22,7 +22,7 @@ const API = "https://api.github.com";
 // costs roughly six calls a repo plus two fleet-wide lookups -- it is there so a
 // loop bug cannot spend the account's request budget before anyone notices.
 // On the free plan this must drop back to 45 and REPOS_PER_RUN to about 6.
-const MAX_EXTERNAL = 400;
+const MAX_EXTERNAL = 800;
 
 class Budget {
   constructor(limit) { this.limit = limit; this.used = 0; }
