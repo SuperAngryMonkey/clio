@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.0 — 2026-10-12
+
+**Lifetime totals on each repo page.** The 14-day columns are a rolling
+window — GitHub's own, the one it discards — so they fall as old days age out
+even when nothing has changed. That is confusing when a release spike drops
+off the back and a repo looks like it collapsed. Each repo page now shows
+all-time clones and views beside the windowed figures, plus days on record
+and the first day collected, with a note explaining which number does what.
+
+Counts only. GitHub reports uniques per period, so there is no lifetime
+unique figure — summing daily uniques would double-count anyone who came
+back (ADR-0002).
+
+Stars and forks moved to a second row. They have been zero fleet-wide since
+the project started and did not deserve top billing over the number that
+answers "has anyone ever cloned this".
+
 ## 0.4.0 — 2026-09-28
 
 **Collects the whole fleet in one run.** The chunked collector existed to

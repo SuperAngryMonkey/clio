@@ -700,9 +700,20 @@ function repoPage(d) {
   ${tile("PEAK CLONERS/DAY", d.t.cpk || 0)}
   ${tile("VIEWS 14d", d.t.views || 0, "var(--views)")}
   ${tile("PEAK VISITORS/DAY", d.t.vpk || 0)}
+  ${tile("CLONES ALL TIME", d.life.clones || 0, "var(--clones)")}
+  ${tile("VIEWS ALL TIME", d.life.views || 0, "var(--views)")}
+</div>
+<div class="tiles">
   ${tile("STARS", d.m.stars ?? 0)}
   ${tile("FORKS", d.m.forks ?? 0)}
+  ${tile("DAYS ON RECORD", d.life.days || 0)}
+  ${tile("COLLECTING SINCE", esc((d.life.since || "-").slice(0, 10)))}
 </div>
+<div class="note">The 14-day figures are a <strong>rolling window</strong>, the same one GitHub
+reports and then discards &mdash; they fall as old days age out even when nothing has changed.
+The all-time figures only ever rise, and past the first fortnight they exist here and nowhere
+else. Counts only: GitHub reports uniques per period, so a lifetime unique would double-count
+anyone who came back.</div>
 
 <h2>ACTIVITY &mdash; ${d.days}d</h2>
 ${chart(d.series, d.commits, null)}
@@ -881,7 +892,7 @@ export default {
       ).bind(name).first();
       if (!repo) return new Response("no such repo", { status: 404 });
       const id = repo.repo_id;
-      const [series, commits, totals, metrics, refs, paths, alerts, first, issues] = await db.batch([
+      const [series, commits, totals, life, metrics, refs, paths, alerts, first, issues] = await db.batch([
         db.prepare(`SELECT day, views, clones FROM traffic_daily
             WHERE repo_id=? AND day > date('now','-' || ? || ' days') ORDER BY day`).bind(id, days),
         db.prepare(`SELECT day, commits FROM commits_daily
@@ -889,6 +900,9 @@ export default {
         db.prepare(`SELECT SUM(clones) clones, MAX(clones_unique) cpk,
               SUM(views) views, MAX(views_unique) vpk
             FROM traffic_daily WHERE repo_id=? AND day > date('now','-14 days')`).bind(id),
+        db.prepare(`SELECT SUM(clones) clones, SUM(views) views, COUNT(*) days,
+              MIN(day) since
+            FROM traffic_daily WHERE repo_id=?`).bind(id),
         db.prepare(`SELECT stars, forks FROM repo_metrics_daily
             WHERE repo_id=? ORDER BY day DESC LIMIT 1`).bind(id),
         db.prepare(`SELECT referrer k, count, uniques, captured FROM referrers_snapshot
@@ -907,7 +921,7 @@ export default {
       return new Response(repoPage({
         repo, days, owner: env.GITHUB_OWNER,
         series: series.results, commits: commits.results,
-        t: totals.results[0] || {}, m: metrics.results[0] || {},
+        t: totals.results[0] || {}, life: life.results[0] || {}, m: metrics.results[0] || {},
         refs: refs.results, paths: paths.results, alerts: alerts.results, issues: issues.results,
         first: first.results[0]?.d || null,
       }), { headers: { "content-type": "text/html;charset=utf-8" } });
