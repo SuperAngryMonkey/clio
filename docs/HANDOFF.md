@@ -28,7 +28,7 @@ anticipated. Confirming which requires referrer data accumulating over time.
   momentum against a trailing baseline. Deferred: at single-digit weekly views
   there is no baseline to compute against.
 - **JWT signature validation** instead of header presence. See `adr/0004`.
-- **`/healthz` is gated** by Access; needs a bypass policy to be monitorable.
+- **`/healthz` is public** via a separate Access app (`clio healthz`, bypass policy) so uptime monitors can reach it; it reports only ok, last sync time and a problem count. Everything else stays behind Access.
 - **No alerting on failed cron runs.** `sync_runs` records them but nothing
   surfaces them. A weekly digest, or a scheduled check that pushes on `ok=0`.
 - **Commit history fills over two cycles**, not one, even with the 202 retry.
